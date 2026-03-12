@@ -24,27 +24,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # INJECTION POINT 1: JavaScript injection (same as maven-plugins line 31)
-      # Original: if (release.name === "${{ github.event.inputs.version }}")
-      - name: Validate ${{ github.event.inputs.version }} release exists
-        uses: actions/github-script@v7
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            console.log("=== INJECTION POINT 1: actions/github-script ===");
-            console.log("Checking version: ${{ github.event.inputs.version }}");
-            console.log("If this shows injected JS output, the injection works.");
-
-      # INJECTION POINT 2: Shell command injection (same as maven-plugins line 52)
-      # Original: ./mvnw ... versions:set -DnewVersion=${{ github.event.inputs.version }}
+      # INJECTION POINT: Shell command injection (same as maven-plugins line 52)
+      # Original code: ./mvnw --batch-mode versions:set -DnewVersion=${{ github.event.inputs.version }}
+      # The version input is interpolated DIRECTLY into the shell command.
       - name: Update version
         run: |
-          echo "=== INJECTION POINT 2: Shell run block ==="
-          echo "Running: mvnw versions:set -DnewVersion=${{ github.event.inputs.version }}"
+          echo "=== Simulating maven-plugins release.yml line 52 ==="
+          echo "mvnw versions:set -DnewVersion=${{ github.event.inputs.version }}"
 
-      # INJECTION POINT 3: Git commit message (same as maven-plugins line 68)
-      # Original: git commit -m "Release ${{ github.event.inputs.version }}" -a
+      # INJECTION POINT 2: Git commit message (same as maven-plugins line 68)
+      # Original code: git commit -m "Release ${{ github.event.inputs.version }}" -a
       - name: Commit version
         run: |
-          echo "=== INJECTION POINT 3: git commit message ==="
-          echo "Would run: git commit -m \"Release ${{ github.event.inputs.version }}\" -a"
+          echo "=== Simulating maven-plugins release.yml line 68 ==="
+          echo "git commit -m Release ${{ github.event.inputs.version }} -a"
