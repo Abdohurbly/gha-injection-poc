@@ -1,0 +1,50 @@
+# This workflow replicates the EXACT vulnerable pattern from:
+# https://github.com/PlaytikaOSS/maven-plugins/blob/develop/.github/workflows/release.yml
+#
+# The ${{ github.event.inputs.version }} is directly interpolated into:
+#   1. JavaScript code (actions/github-script) - line 32 in original
+#   2. Shell run: block - line 52 in original
+#   3. Git commit message - line 68 in original
+#
+# This PoC uses echo commands to safely demonstrate the injection.
+
+name: "Publish to the Maven Central Repository"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to be released
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # INJECTION POINT 1: JavaScript injection (same as maven-plugins line 31)
+      # Original: if (release.name === "${{ github.event.inputs.version }}")
+      - name: Validate ${{ github.event.inputs.version }} release exists
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            console.log("=== INJECTION POINT 1: actions/github-script ===");
+            console.log("Checking version: ${{ github.event.inputs.version }}");
+            console.log("If this shows injected JS output, the injection works.");
+
+      # INJECTION POINT 2: Shell command injection (same as maven-plugins line 52)
+      # Original: ./mvnw ... versions:set -DnewVersion=${{ github.event.inputs.version }}
+      - name: Update version
+        run: |
+          echo "=== INJECTION POINT 2: Shell run block ==="
+          echo "Running: mvnw versions:set -DnewVersion=${{ github.event.inputs.version }}"
+
+      # INJECTION POINT 3: Git commit message (same as maven-plugins line 68)
+      # Original: git commit -m "Release ${{ github.event.inputs.version }}" -a
+      - name: Commit version
+        run: |
+          echo "=== INJECTION POINT 3: git commit message ==="
+          echo "Would run: git commit -m \"Release ${{ github.event.inputs.version }}\" -a"
